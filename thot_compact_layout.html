@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html><head>
+<meta charset="utf-8">
+<style>
+*{padding:0;margin:0;box-sizing:border-box;}
+body{font-family:arial,sans-serif;background:#fff;}
+
+#topmenu{position:fixed;top:0;width:100%;height:50px;background:#FFF3CD;display:flex;align-items:center;z-index:100;border-bottom:1px solid #e0c060;}
+.tmb{background:transparent;border:none;cursor:pointer;padding:6px 10px;font-size:22px;color:#333;}
+.tmb:hover{background:#ffe082;border-radius:6px;}
+.tml{margin-left:8px;margin-right:auto;display:flex;align-items:center;gap:4px;}
+.tmr{margin-right:8px;display:flex;align-items:center;gap:4px;}
+#apptitle{font-size:15px;font-weight:600;color:#996633;margin-left:4px;}
+
+#sidemenu{position:fixed;top:50px;left:0;width:150px;height:calc(100% - 50px);overflow-y:auto;background:repeating-linear-gradient(45deg,#f5f0e8,#f5f0e8 4px,#ede8de 4px,#ede8de 8px);padding:8px 0;display:flex;flex-direction:column;align-items:center;gap:4px;}
+.smb{background:white;border:2px solid #333;border-radius:8px;cursor:pointer;width:134px;height:44px;display:flex;align-items:center;justify-content:center;font-size:20px;gap:5px;transition:background .15s;}
+.smb:hover{background:#f0f0f0;}
+#solvebtn{background:#28a745;color:white;border:2px solid #1e7e34;border-radius:8px;cursor:pointer;width:134px;height:40px;font-size:14px;font-weight:bold;margin-top:4px;}
+#solvebtn:hover{background:#218838;}
+
+#main{margin-top:50px;margin-left:150px;padding:8px 16px;min-height:calc(100vh - 50px);}
+
+/* ── Equation row ── */
+.eqrow{display:flex;align-items:center;justify-content:center;min-height:68px;padding:2px 0;}
+.eqrow.oprow{min-height:38px;}
+.eqrow.solved{outline:2.5px solid #228822;border-radius:6px;margin:2px 0;}
+
+/* The equation itself: two sides + = in the middle, all inline, centered */
+.eq-line{display:inline-flex;align-items:center;gap:0;}
+.side{display:inline-flex;align-items:center;}
+
+/* tokens */
+.t-sign{font-size:28px;font-weight:700;color:#222;padding:0 4px;}
+.t-num{font-size:30px;font-weight:700;color:#222;padding:0 2px;}
+.t-x{font-size:30px;font-style:italic;font-weight:700;color:#222;padding:0 2px;}
+.t-eq{font-size:28px;font-weight:700;color:#222;padding:0 10px;}
+
+.frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;padding:0 2px;}
+.frac .fn{font-size:18px;font-weight:700;border-bottom:2.5px solid #222;padding:0 3px;line-height:1.2;}
+.frac .fd{font-size:18px;font-weight:700;padding:0 3px;line-height:1.2;}
+
+/* operation row tokens (red) */
+.op-line{display:inline-flex;align-items:center;gap:4px;color:#dd0000;}
+.t-rsign{font-size:22px;font-weight:700;color:#dd0000;padding:0 2px;}
+.t-rnum{font-size:22px;font-weight:700;color:#dd0000;padding:0 2px;}
+.t-rx{font-size:22px;font-style:italic;font-weight:700;color:#dd0000;padding:0 2px;}
+.rfrac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;padding:0 2px;color:#dd0000;}
+.rfrac .fn{font-size:14px;font-weight:700;border-bottom:2px solid #dd0000;padding:0 3px;line-height:1.2;}
+.rfrac .fd{font-size:14px;font-weight:700;padding:0 3px;line-height:1.2;}
+.op-sep{color:#ccc;font-size:20px;padding:0 16px;}
+
+/* modals */
+#coefbox,#neweqbox,#stepsbox{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:300;align-items:center;justify-content:center;}
+.modal{background:white;border-radius:12px;padding:24px;width:320px;text-align:center;box-shadow:0 4px 24px rgba(0,0,0,.2);}
+.modal h3{font-size:16px;margin-bottom:12px;color:#333;}
+.modal input{font-size:26px;text-align:center;width:160px;border:2px solid #aaa;border-radius:8px;padding:6px;margin-bottom:12px;}
+.mbts{display:flex;gap:10px;justify-content:center;}
+.mbts button{padding:8px 22px;border-radius:8px;border:none;cursor:pointer;font-size:14px;font-weight:600;}
+.mbok{background:#28a745;color:white;}
+.mbcancel{background:#eee;color:#333;}
+
+#stepspanel{background:white;border-radius:12px;padding:24px;max-width:500px;width:92%;max-height:82vh;overflow-y:auto;}
+#stepspanel h2{font-size:17px;font-weight:600;margin-bottom:14px;}
+.si{border:1px solid #ddd;border-radius:8px;padding:10px 14px;margin-bottom:9px;background:#fafafa;}
+.si.fin{background:#eaf7ec;border-color:#88cc88;}
+.si .slabel{font-size:11px;color:#888;margin-bottom:3px;text-transform:uppercase;letter-spacing:.5px;}
+.si .sop{font-size:13px;color:#28a745;font-weight:600;margin-bottom:5px;}
+.si .seq{font-size:18px;font-weight:700;color:#222;font-style:italic;}
+#stepsclose{background:#333;color:white;border:none;border-radius:8px;padding:10px 0;cursor:pointer;font-size:14px;margin-top:10px;width:100%;}
+</style>
+</head>
+<body>
+
+<div id="topmenu">
+  <div class="tml">
+    <button class="tmb">𝕋</button>
+    <span id="apptitle">THOT 2.0</span>
+  </div>
+  <div class="tmr">
+    <button class="tmb" id="neweqbtn">✏️</button>
+    <button class="tmb" id="randbtn">🎲</button>
+  </div>
+</div>
+
+<div id="sidemenu">
+  <button class="smb" id="addxbtn"><span style="color:#e00;font-weight:700;">+</span><i style="font-weight:700;">x</i><span style="color:#888;font-size:13px;letter-spacing:2px;">···</span></button>
+  <button class="smb" id="subxbtn"><span style="color:#e00;font-weight:700;">−</span><i style="font-weight:700;">x</i><span style="color:#888;font-size:13px;letter-spacing:2px;">···</span></button>
+  <button class="smb" id="addbtn"><span style="font-weight:700;">+</span><span style="color:#888;font-size:13px;letter-spacing:2px;">···</span></button>
+  <button class="smb" id="subbtn"><span style="font-weight:700;">−</span><span style="color:#888;font-size:13px;letter-spacing:2px;">···</span></button>
+  <button class="smb" id="mulbtn"><span style="font-size:22px;font-weight:700;">×</span><span style="color:#888;font-size:13px;letter-spacing:2px;">···</span></button>
+  <button class="smb" id="divbtn"><span style="font-size:22px;font-weight:700;">÷</span><span style="color:#888;font-size:13px;letter-spacing:2px;">···</span></button>
+  <button class="smb" id="chgsignbtn"><span style="font-size:16px;font-weight:700;">+/−</span></button>
+  <button class="smb" id="swapbtn"><span style="font-size:20px;">⇄</span></button>
+  <button class="smb" id="undobtn"><span style="font-size:20px;">↩</span></button>
+  <button id="solvebtn">✨ Résoudre</button>
+</div>
+
+<div id="main"></div>
+
+<!-- Coef modal -->
+<div id="coefbox">
+  <div class="modal">
+    <h3 id="coeflabel">Entrez le coefficient</h3>
+    <input type="text" id="coefinput" placeholder="ex: 3 ou 1/2">
+    <div class="mbts"><button class="mbok" id="coefok">OK</button><button class="mbcancel" id="coefcancel">Annuler</button></div>
+  </div>
+</div>
+
+<!-- New eq modal -->
+<div id="neweqbox">
+  <div class="modal">
+    <h3>Entrer une équation</h3>
+    <input type="text" id="neqinput" placeholder="ex: 2x+3=4x-5">
+    <div class="mbts"><button class="mbok" id="neqok">OK</button><button class="mbcancel" id="neqcancel">Annuler</button></div>
+  </div>
+</div>
+
+<!-- Steps modal -->
+<div id="stepsbox">
+  <div id="stepspanel">
+    <h2>📐 Résolution étape par étape</h2>
+    <div id="stepscontainer"></div>
+    <button id="stepsclose">Fermer</button>
+  </div>
+</div>
+
+<script>
+// ── Fraction ──
+class F{
+  constructor(n,d){this.n=n;this.d=d;}
+  static gcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){var t=b;b=a%b;a=t;}return a||1;}
+  static s(n,d){if(d===0)return null;if(n===0)return new F(0,1);if(d<0){n=-n;d=-d;}var g=F.gcd(Math.abs(n),d);return new F(Math.round(n/g),Math.round(d/g));}
+  static add(a,b){return F.s(a.n*b.d+b.n*a.d,a.d*b.d);}
+  static sub(a,b){return F.add(a,new F(-b.n,b.d));}
+  static mul(a,b){return F.s(a.n*b.n,a.d*b.d);}
+  static div(a,b){if(b.n===0)return null;return F.mul(a,new F(b.n>0?b.d:-b.d,b.n>0?b.n:-b.n));}
+  str(){return this.d===1?""+this.n:this.n+"/"+this.d;}
+}
+class Eq{
+  constructor(a,b,c,d){this.a=a;this.b=b;this.c=c;this.d=d;}
+  clone(){return new Eq(new F(this.a.n,this.a.d),new F(this.b.n,this.b.d),new F(this.c.n,this.c.d),new F(this.d.n,this.d.d));}
+  solved(){
+    if(this.a.n===1&&this.a.d===1&&this.b.n===0&&this.c.n===0)return true;
+    if(this.c.n===1&&this.c.d===1&&this.d.n===0&&this.a.n===0)return true;
+    if(this.a.n===0&&this.c.n===0)return true;
+    return false;
+  }
+}
+
+var eqs=[], ops=[];
+function ok5(e){return ["a","b","c","d"].every(k=>Math.abs(e[k].n).toString().length<=5&&Math.abs(e[k].d).toString().length<=5);}
+
+// ── HTML builders ──
+function numH(f,red,small){
+  var cl=red?"t-rnum":"t-num", fs=small?"t-rnum":"t-num";
+  if(f.d===1)return`<span class="${cl}">${Math.abs(f.n)}</span>`;
+  var fc=red?"rfrac":"frac";
+  return`<span class="${fc}"><span class="fn">${Math.abs(f.n)}</span><span class="fd">${f.d}</span></span>`;
+}
+function sideH(cx,cst){
+  var h="";
+  if(cx.n!==0){
+    if(cx.n<0)h+=`<span class="t-sign">−</span>`;
+    if(!(Math.abs(cx.n)===1&&cx.d===1))h+=numH(cx);
+    h+=`<span class="t-x"><i>x</i></span>`;
+  }
+  if(cx.n===0||cst.n!==0){
+    if(cst.n<0)h+=`<span class="t-sign">−</span>`;
+    else if(cx.n!==0)h+=`<span class="t-sign">+</span>`;
+    if(cst.n!==0)h+=numH(cst);
+    else h+=`<span class="t-num">0</span>`;
+  }
+  return h||`<span class="t-num">0</span>`;
+}
+function eqH(eq){
+  return`<div class="eq-line"><span class="side">${sideH(eq.a,eq.b)}</span><span class="t-eq">=</span><span class="side">${sideH(eq.c,eq.d)}</span></div>`;
+}
+
+function opNumH(f){
+  if(f.d===1)return`<span class="t-rnum">${Math.abs(f.n)}</span>`;
+  return`<span class="rfrac"><span class="fn">${Math.abs(f.n)}</span><span class="fd">${f.d}</span></span>`;
+}
+function opH(op){
+  var sym="",body="";
+  switch(op[0]){
+    case 1:sym="+";body=`${opNumH(op[1])}<span class="t-rx"><i>x</i></span>`;break;
+    case 2:sym="−";body=`${opNumH(op[1])}<span class="t-rx"><i>x</i></span>`;break;
+    case 3:sym=op[1].n>=0?"+":"−";body=opNumH(op[1]);break;
+    case 4:sym=op[1].n>=0?"−":"+";body=opNumH(op[1]);break;
+    case 5:sym="×";body=opNumH(op[1]);break;
+    case 6:sym="÷";body=opNumH(op[1]);break;
+    case 7:return`<div class="op-line"><span class="t-rsign">+/−</span><span class="op-sep">|</span><span class="t-rsign">+/−</span></div>`;
+    case 8:return`<div class="op-line"><span class="t-rsign">⇄</span></div>`;
+  }
+  var token=`<span class="op-line"><span class="t-rsign">${sym}</span>${body}</span>`;
+  return`<div style="display:inline-flex;align-items:center;">${token}<span class="op-sep">|</span>${token}</div>`;
+}
+
+function render(){
+  var m=document.getElementById("main");
+  m.innerHTML="";
+  for(var i=0;i<eqs.length;i++){
+    var r=document.createElement("div");
+    r.className="eqrow"+(eqs[i].solved()?" solved":"");
+    r.innerHTML=eqH(eqs[i]);
+    m.appendChild(r);
+    if(i<ops.length){
+      var o=document.createElement("div");
+      o.className="eqrow oprow";
+      o.innerHTML=opH(ops[i]);
+      m.appendChild(o);
+    }
+  }
+}
+
+// ── Apply operations ──
+function applyOp(id,c){
+  var e=eqs[eqs.length-1],ne;
+  switch(id){
+    case 1:ne=new Eq(F.add(e.a,c),e.b,F.add(e.c,c),e.d);break;
+    case 2:ne=new Eq(F.sub(e.a,c),e.b,F.sub(e.c,c),e.d);break;
+    case 3:ne=new Eq(e.a,F.add(e.b,c),e.c,F.add(e.d,c));break;
+    case 4:ne=new Eq(e.a,F.sub(e.b,c),e.c,F.sub(e.d,c));break;
+    case 5:ne=new Eq(F.mul(e.a,c),F.mul(e.b,c),F.mul(e.c,c),F.mul(e.d,c));break;
+    case 6:var ra=F.div(e.a,c),rb=F.div(e.b,c),rc=F.div(e.c,c),rd=F.div(e.d,c);if(!ra||!rb||!rc||!rd)return;ne=new Eq(ra,rb,rc,rd);break;
+  }
+  if(!ok5(ne))return;
+  ops.push([id,c]);eqs.push(ne);render();
+}
+function applyNC(id){
+  var e=eqs[eqs.length-1],ne;
+  if(id===7)ne=new Eq(new F(-e.a.n,e.a.d),new F(-e.b.n,e.b.d),new F(-e.c.n,e.c.d),new F(-e.d.n,e.d.d));
+  else ne=new Eq(e.c,e.d,e.a,e.b);
+  ops.push([id]);eqs.push(ne);render();
+}
+
+// ── Coefficient modal ──
+var pendingOp=0;
+function showCoef(id,lbl){
+  pendingOp=id;
+  document.getElementById("coeflabel").textContent=lbl;
+  document.getElementById("coefinput").value="";
+  document.getElementById("coefbox").style.display="flex";
+  setTimeout(()=>document.getElementById("coefinput").focus(),40);
+}
+function parseF(s){
+  s=s.trim();
+  if(s.includes("/")){var p=s.split("/");return F.s(parseInt(p[0]),parseInt(p[1]));}
+  return new F(parseInt(s),1);
+}
+document.getElementById("coefok").onclick=function(){
+  var c=parseF(document.getElementById("coefinput").value);
+  if(isNaN(c.n)||isNaN(c.d)||c.d===0)return;
+  if((pendingOp===5||pendingOp===6)&&c.n===0)return;
+  document.getElementById("coefbox").style.display="none";
+  applyOp(pendingOp,c);
+};
+document.getElementById("coefinput").onkeydown=function(e){if(e.key==="Enter")document.getElementById("coefok").click();};
+document.getElementById("coefcancel").onclick=function(){document.getElementById("coefbox").style.display="none";};
+
+// ── Side menu ──
+document.getElementById("addxbtn").onclick=function(){if(eqs.length)showCoef(1,"+ coef·x des deux membres");};
+document.getElementById("subxbtn").onclick=function(){if(eqs.length)showCoef(2,"− coef·x des deux membres");};
+document.getElementById("addbtn").onclick=function(){if(eqs.length)showCoef(3,"+ nombre des deux membres");};
+document.getElementById("subbtn").onclick=function(){if(eqs.length)showCoef(4,"− nombre des deux membres");};
+document.getElementById("mulbtn").onclick=function(){if(eqs.length)showCoef(5,"× les deux membres par");};
+document.getElementById("divbtn").onclick=function(){if(eqs.length)showCoef(6,"÷ les deux membres par");};
+document.getElementById("chgsignbtn").onclick=function(){if(eqs.length)applyNC(7);};
+document.getElementById("swapbtn").onclick=function(){if(eqs.length)applyNC(8);};
+document.getElementById("undobtn").onclick=function(){if(ops.length){ops.pop();eqs.pop();render();}};
+
+// ── New equation ──
+document.getElementById("neweqbtn").onclick=function(){
+  document.getElementById("neqinput").value="";
+  document.getElementById("neweqbox").style.display="flex";
+  setTimeout(()=>document.getElementById("neqinput").focus(),40);
+};
+document.getElementById("neqcancel").onclick=function(){document.getElementById("neweqbox").style.display="none";};
+function parseEq(s){
+  s=s.replace(/\s/g,"");
+  var ki=s.indexOf("=");if(ki<0)return null;
+  var L=s.slice(0,ki),R=s.slice(ki+1);
+  function ps(side){
+    var xi=side.indexOf("x");
+    if(xi<0)return{cx:new F(0,1),cst:F.s(parseInt(side)||0,1)};
+    var sa=side.slice(0,xi),sb=side.slice(xi+1);
+    var cx=sa===""||sa==="+"?new F(1,1):sa==="-"?new F(-1,1):F.s(parseInt(sa),1);
+    var cst=sb===""?new F(0,1):F.s(parseInt(sb),1);
+    return{cx,cst};
+  }
+  var l=ps(L),r=ps(R);
+  return new Eq(l.cx,l.cst,r.cx,r.cst);
+}
+document.getElementById("neqok").onclick=function(){
+  var eq=parseEq(document.getElementById("neqinput").value);
+  if(!eq||!ok5(eq))return;
+  eqs=[eq];ops=[];
+  document.getElementById("neweqbox").style.display="none";
+  render();
+};
+document.getElementById("neqinput").onkeydown=function(e){if(e.key==="Enter")document.getElementById("neqok").click();};
+
+// ── Random ──
+document.getElementById("randbtn").onclick=function(){
+  var c1,c3;
+  do{c1=Math.floor(Math.random()*19)-9;c3=Math.floor(Math.random()*19)-9;}while(c1===c3||c1===0);
+  var c2=Math.floor(Math.random()*19)-9,c4=Math.floor(Math.random()*19)-9;
+  eqs=[new Eq(new F(c1,1),new F(c2,1),new F(c3,1),new F(c4,1))];ops=[];render();
+};
+
+// ── Auto solve ──
+function eqStr(eq){
+  function sd(cx,cst){
+    var s="";
+    if(cx.n!==0){if(cx.n===-1&&cx.d===1)s="-x";else if(cx.n===1&&cx.d===1)s="x";else s=cx.str()+"x";}
+    if(cst.n!==0){if(cx.n!==0&&cst.n>0)s+="+";s+=cst.str();}
+    return s||"0";
+  }
+  return sd(eq.a,eq.b)+" = "+sd(eq.c,eq.d);
+}
+document.getElementById("solvebtn").onclick=function(){
+  if(!eqs.length){alert("Entre d'abord une équation !");return;}
+  var cur=eqs[eqs.length-1].clone();
+  var steps=[{label:"Équation de départ",op:"",eq:eqStr(cur)}];
+  var max=15;
+  while(!cur.solved()&&max-->0){
+    if(cur.c.n!==0){
+      var ne=new Eq(F.sub(cur.a,cur.c),cur.b,new F(0,1),F.sub(cur.d,cur.c));
+      steps.push({label:"Réduire les x",op:"− ("+cur.c.str()+"x) des deux côtés",eq:eqStr(ne)});cur=ne;
+    } else if(cur.b.n!==0){
+      var ne2=new Eq(cur.a,new F(0,1),new F(0,1),F.sub(cur.d,cur.b));
+      steps.push({label:"Réduire les constantes",op:"− ("+cur.b.str()+") des deux côtés",eq:eqStr(ne2)});cur=ne2;
+    } else if(cur.a.n!==0&&!(cur.a.n===1&&cur.a.d===1)){
+      var d=F.div(cur.d,cur.a);if(!d)break;
+      var ne3=new Eq(new F(1,1),new F(0,1),new F(0,1),d);
+      steps.push({label:"Isoler x",op:"÷ ("+cur.a.str()+") des deux côtés",eq:eqStr(ne3)});cur=ne3;
+    } else break;
+  }
+  steps.push({label:cur.solved()?"✅ Solution !":"Forme simplifiée",op:"",eq:eqStr(cur),fin:true});
+  var sc=document.getElementById("stepscontainer");sc.innerHTML="";
+  steps.forEach(function(s,i){
+    var d=document.createElement("div");d.className="si"+(s.fin?" fin":"");
+    d.innerHTML='<div class="slabel">Étape '+i+(s.label?" — "+s.label:"")+'</div>'+(s.op?'<div class="sop">'+s.op+'</div>':'')+
+      '<div class="seq">'+s.eq+'</div>';
+    sc.appendChild(d);
+  });
+  document.getElementById("stepsbox").style.display="flex";
+};
+document.getElementById("stepsclose").onclick=function(){document.getElementById("stepsbox").style.display="none";};
+document.getElementById("stepsbox").onclick=function(e){if(e.target===this)this.style.display="none";};
+
+document.getElementById("randbtn").click();
+</script>
+</body></html>
